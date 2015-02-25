@@ -3574,6 +3574,17 @@ public class Launcher extends Activity
         setWorkspaceBackground(visible);
     }
 
+    void setBehindWindowDim(boolean setdim) {
+        if (setdim) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            getWindow().setDimAmount(
+                    getResources().getInteger(R.integer.wallpaper_dim_amount_percentage) / 100f);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            getWindow().setDimAmount(0f);
+        }
+    }
+
     private void dispatchOnLauncherTransitionPrepare(View v, boolean animated, boolean toWorkspace) {
         if (v instanceof LauncherTransitionable) {
             ((LauncherTransitionable) v).onLauncherTransitionPrepare(this, animated, toWorkspace);
@@ -3712,10 +3723,13 @@ public class Launcher extends Activity
             if (isWidgetTray) {
                 revealView.setBackground(res.getDrawable(R.drawable.quantum_panel_dark));
             } else {
-                if (drawer) {
-                    revealView.setBackgroundColor(res.getColor(R.color.app_drawer_background));
-                } else {
-                    revealView.setBackground(res.getDrawable(R.drawable.quantum_panel));
+                if (!LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
+                    if (drawer) {
+                        revealView.setBackgroundColor(res.getColor(
+                                R.color.app_drawer_background));
+                    } else {
+                        revealView.setBackground(res.getDrawable(R.drawable.quantum_panel));
+                    }
                 }
             }
 
@@ -3858,7 +3872,10 @@ public class Launcher extends Activity
                     if (content != null) {
                         content.setPageBackgroundsVisible(true);
                     } else {
-                        toView.setBackgroundColor(res.getColor(R.color.app_drawer_background));
+                        if (!LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
+                            toView.setBackgroundColor(res.getColor(
+                                    R.color.app_drawer_background));
+                        }
                     }
 
                     // Hide the search bar
@@ -4012,11 +4029,13 @@ public class Launcher extends Activity
                 if (isWidgetTray) {
                     revealView.setBackground(res.getDrawable(R.drawable.quantum_panel_dark));
                 } else {
-                    if (drawer) {
-                        revealView.setBackgroundColor(res.getColor(
-                                R.color.app_drawer_background));
-                    } else {
-                        revealView.setBackground(res.getDrawable(R.drawable.quantum_panel));
+                    if (!LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
+                        if (drawer) {
+                            revealView.setBackgroundColor(res.getColor(
+                                    R.color.app_drawer_background));
+                        } else {
+                            revealView.setBackground(res.getDrawable(R.drawable.quantum_panel));
+                        }
                     }
                 }
 
@@ -4168,7 +4187,10 @@ public class Launcher extends Activity
                     if (content != null) {
                         content.setPageBackgroundsVisible(true);
                     } else {
-                        fromView.setBackgroundColor(res.getColor(R.color.app_drawer_background));
+                        if (!LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
+                            fromView.setBackgroundColor(res.getColor(
+                                    R.color.app_drawer_background));
+                        }
                     }
                     // Unhide side pages
                     int count = content != null ? content.getChildCount() : 0;
@@ -4247,6 +4269,9 @@ public class Launcher extends Activity
     void showWorkspace(boolean animated, Runnable onCompleteRunnable) {
         if (mState != State.WORKSPACE || mWorkspace.getState() != Workspace.State.NORMAL) {
             boolean wasInSpringLoadedMode = (mState != State.WORKSPACE);
+            if (LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
+                setBehindWindowDim(false);
+            }
             mWorkspace.setVisibility(View.VISIBLE);
             hideAppsCustomizeHelper(Workspace.State.NORMAL, animated, false, onCompleteRunnable);
 
@@ -4290,6 +4315,9 @@ public class Launcher extends Activity
     void showAllApps(boolean animated, AppsCustomizePagedView.ContentType contentType,
                      boolean resetPageToZero) {
         if (mState != State.WORKSPACE) return;
+        if (LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
+            setBehindWindowDim(true);
+        }
 
         if (resetPageToZero) {
             mAppsCustomizeTabHost.reset();
