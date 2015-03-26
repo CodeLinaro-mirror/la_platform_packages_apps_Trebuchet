@@ -290,6 +290,7 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
     private static final int CT_CUSTOMIZED_PAGE_COUNT = 2;
 
     private boolean mPreInstallConfig = false;
+    private int mFixedPages = 0;
     private ArrayList<String> mPreClassArray = new ArrayList<String> ();
     private ArrayList<String> mCTClassArray = new ArrayList<String> ();
     private ArrayList<String> mCTFirstPageArray = new ArrayList<String> ();
@@ -364,7 +365,8 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
 
         configClassArray(context, mPreClassArray, PRE_CLASS_IDENTIFIER, true);
 
-        if (LauncherApplication.SHOW_CTAPP_FEATURE) {
+        if (LauncherApplication.SHOW_CTAPP_FEATURE
+                || LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2) {
             configClassArray(context, mCTClassArray, CT_CLASS_IDENTIFIER, false);
             configClassArray(context, mCTFirstPageArray, CT_FIRSTPAGE_IDENTIFIER, false);
         }
@@ -468,7 +470,18 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
                 (float) (mWidgetCountX * mWidgetCountY));
         mNumAppsPages = (int) Math.ceil((float) mFilteredApps.size() / (mCellCountX * mCellCountY));
         if(LauncherApplication.SHOW_CTAPP_FEATURE){
-            mNumAppsPages = mNumAppsPages + 2; //for ct
+            mNumAppsPages = mNumAppsPages + CT_CUSTOMIZED_PAGE_COUNT; //for ct
+            mFixedPages = CT_CUSTOMIZED_PAGE_COUNT;
+        } else if (LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2) {
+            // if second page array is 0 consider only first page as fixed
+            if (ctApps.size() <= 0) {
+                mNumAppsPages = mNumAppsPages + 1;
+                mFixedPages = 1;
+            } else {
+                mNumAppsPages = mNumAppsPages + 2;
+                mFixedPages = 2;
+            }
+
         }
     }
 
@@ -1095,12 +1108,15 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
         AppsCustomizeCellLayout layout = (AppsCustomizeCellLayout) getPageAt(page);
 
         //set page 1 & 2 to CT's app
-        boolean isCTFlag = LauncherApplication.SHOW_CTAPP_FEATURE
-                && (page < CT_CUSTOMIZED_PAGE_COUNT);
+        boolean isCTFlag = (LauncherApplication.SHOW_CTAPP_FEATURE
+                || LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2)
+                && (page < mFixedPages);
 
-        int startIndex = isCTFlag ? 0 : ((LauncherApplication.SHOW_CTAPP_FEATURE
-                && page >= CT_CUSTOMIZED_PAGE_COUNT) ? (page - CT_CUSTOMIZED_PAGE_COUNT) * numCells
-                : page * numCells);
+        int startIndex = isCTFlag ? 0
+                : (((LauncherApplication.SHOW_CTAPP_FEATURE
+                || LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2)
+                && page >= mFixedPages) ? (page - mFixedPages) * numCells
+                        : page * numCells);
 
         int ctEndIndex = (page == 0) ? Math.min(startIndex + numCells, ctFirstPageApps.size())
                 : Math.min(startIndex + numCells, ctApps.size());
@@ -1734,8 +1750,17 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
                 addPreInstallApps();
             }
 
-            filterAppsWithoutInvalidate();
-            sortByCustomization();
+            if (LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2) {
+                // common bug . Duplicate apps shown in 3rd screen which includes 1st
+                // page and 2nd page apps. Happens as filterAppsWithoutInvalidate() is called
+                // before sortByCustomization().
+                sortByCustomization();
+                filterAppsWithoutInvalidate();
+            } else {
+                filterAppsWithoutInvalidate();
+                sortByCustomization();
+            }
+
             updatePageCountsAndInvalidateData();
         }
     }
@@ -1886,6 +1911,31 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
             }
         }
         Collections.sort(mFilteredApps, getComparatorForSortMode());
+
+        if (LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2) {
+            // common bug. Protected apps not filtered from ctApps and
+            // ctFirstPageApps
+            filterProtectedApps(ctFirstPageApps);
+            filterProtectedApps(ctApps);
+        }
+    }
+
+    public void filterProtectedApps(ArrayList<AppInfo> apps) {
+        if (apps.size() > 0) {
+            Iterator<AppInfo> iterator = apps.iterator();
+            while (iterator.hasNext()) {
+                AppInfo appInfo = iterator.next();
+                boolean isSystemApp = (appInfo.flags & AppInfo.DOWNLOADED_FLAG) == 0;
+                if (mProtectedApps
+                        .contains(appInfo.componentName)
+                        ||
+                        (isSystemApp && !getShowSystemApps())
+                        ||
+                        (!isSystemApp && !getShowDownloadedApps())) {
+                    iterator.remove();
+                }
+            }
+        }
     }
 
     public void filterApps() {
@@ -2115,7 +2165,8 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
     }
 
     private void sortByCustomization() {
-        if(LauncherApplication.SHOW_CTAPP_FEATURE){
+        if (LauncherApplication.SHOW_CTAPP_FEATURE
+                || LauncherApplication.sConfigLauncherFixAllAppsScr1Scr2) {
             ctApps.clear();
             ctFirstPageApps.clear();
 
