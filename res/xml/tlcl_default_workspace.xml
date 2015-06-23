@@ -123,7 +123,7 @@
         launcher:y="4" />
     <favorite
         launcher:className="com.telcel.imk.MainActivity"
-        launcher:packageName="com.claro.claromusica.latam"
+        launcher:packageName="com.telcel.imk"
         launcher:screen="2"
         launcher:x="2"
         launcher:y="4" />
