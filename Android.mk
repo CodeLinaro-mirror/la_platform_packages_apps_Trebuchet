@@ -44,6 +44,8 @@ LOCAL_PACKAGE_NAME := Launcher3
 LOCAL_PRIVILEGED_MODULE := true
 #LOCAL_CERTIFICATE := shared
 
+LOCAL_AAPT_FLAGS += --rename-manifest-package com.cyanogenmod.trebuchet
+
 LOCAL_PROGUARD_FLAG_FILES := proguard.flags
 LOCAL_PROGUARD_ENABLED := disabled
 
