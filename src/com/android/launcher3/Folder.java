@@ -1483,7 +1483,7 @@ public class Folder extends LinearLayout implements DragSource, View.OnClickList
             Object tag = v.getTag();
             if (tag instanceof ShortcutInfo) {
                 ComponentName cName = ((ShortcutInfo) tag).getIntent().getComponent();
-                if (cName.equals(componentName)) {
+                if (cName!=null && cName.equals(componentName)) {
                     return (ShortcutInfo) tag;
                 }
             }
