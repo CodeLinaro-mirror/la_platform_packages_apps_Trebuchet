@@ -56,8 +56,6 @@ public class LauncherAppWidgetHost extends AppWidgetHost {
                 // RemoteViews which is being passed back. The startListening relationship will
                 // have been established by this point, and we will end up populating the
                 // widgets upon bind anyway. See issue 14255011 for more context.
-            } else {
-                throw new RuntimeException(e);
             }
         }
     }
