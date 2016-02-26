@@ -11,6 +11,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteCantOpenDatabaseException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteDiskIOException;
+import android.database.sqlite.SQLiteFullException;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteReadOnlyDatabaseException;
 import android.graphics.Bitmap;
@@ -378,6 +379,7 @@ public class WidgetPreviewLoader {
         // Delete everything
         try {
             db.delete(CacheDb.TABLE_NAME, null, null);
+        } catch (SQLiteFullException e) {
         } catch (SQLiteDiskIOException e) {
         } catch (SQLiteCantOpenDatabaseException e) {
         } catch (SQLiteReadOnlyDatabaseException e) {
