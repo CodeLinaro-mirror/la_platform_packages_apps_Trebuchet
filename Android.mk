@@ -50,7 +50,7 @@ LOCAL_CERTIFICATE := shared
 LOCAL_PROGUARD_FLAG_FILES := proguard.flags
 LOCAL_PROGUARD_ENABLED := disabled
 
-LOCAL_OVERRIDES_PACKAGES += Home Launcher2 Launcher3
+LOCAL_OVERRIDES_PACKAGES += Home Launcher2
 
 include $(BUILD_PACKAGE)
 

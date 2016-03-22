@@ -3937,8 +3937,11 @@ public class LauncherModel extends BroadcastReceiver
         info.itemType = LauncherSettings.Favorites.ITEM_TYPE_SHORTCUT;
 
         // TODO: If there's an explicit component and we can't install that, delete it.
-
-        info.title = c.getString(titleIndex);
+        // from the rename title if the rename title has exists.
+        getRenameTitleFromCache(info, c);
+        if (TextUtils.isEmpty(info.title)) {
+            info.title = c.getString(titleIndex);
+        }
 
         int iconType = c.getInt(iconTypeIndex);
         boolean setDownloadBadge = LauncherApplication.sConfigLauncherNewAppsBadge
