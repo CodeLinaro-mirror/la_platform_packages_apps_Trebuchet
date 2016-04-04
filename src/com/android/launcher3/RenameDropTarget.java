@@ -127,6 +127,12 @@ public class RenameDropTarget extends ButtonDropTarget {
                         }
                     }
                 )
+                .setOnCancelListener(new AlertDialog.OnCancelListener() {
+                     public void onCancel(DialogInterface dialog) {
+                         mLauncher.getModel().forceReload();
+                         dialog.dismiss();
+                     }
+                })
                 .show();
         }
         // There is no post-drop animation, so clean up the DragView now
