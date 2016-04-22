@@ -142,6 +142,10 @@ public class HiddenFolderFragment extends Fragment {
         mAppEntries.remove(app);
         mAppsAdapter.remove(app);
         mAppsAdapter.notifyDataSetInvalidated();
+
+        if (mHidden) {
+            mLauncher.mHiddenFolderIcon.getFolder().unProtectApp(app.componentName);
+        }
     }
 
     public void saveHiddenFolderStatus(int position) {
