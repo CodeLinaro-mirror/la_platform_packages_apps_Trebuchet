@@ -310,6 +310,18 @@ public class Folder extends LinearLayout implements DragSource, View.OnClickList
         mLauncher.sendBroadcast(intent);
     }
 
+    public void unProtectApp(ComponentName component) {
+        ArrayList<ComponentName> components = new ArrayList<ComponentName>();
+        components.add(component);
+
+        Intent intent = new Intent();
+        intent.setAction(PROTECTED_ACTION);
+        intent.putExtra(PROTECTED_STATE, true);
+        intent.putExtra(PROTECTED_COMPONENTS, components);
+
+        mLauncher.sendBroadcast(intent);
+    }
+
     public boolean onLongClick(View v) {
         // Return if global dragging is not enabled
         if (!mLauncher.isDraggingEnabled()) return true;
