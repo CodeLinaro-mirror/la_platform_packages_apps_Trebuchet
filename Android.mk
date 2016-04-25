@@ -46,6 +46,13 @@ LOCAL_PROTOC_FLAGS := --proto_path=$(LOCAL_PATH)/protos/
 LOCAL_PACKAGE_NAME := Trebuchet
 LOCAL_PRIVILEGED_MODULE := true
 LOCAL_CERTIFICATE := shared
+ifeq ($(AMX_TREBUCHET),true)
+    LOCAL_MODULE_PATH := $(TARGET_OUT)/vendor/LatamAMX/system/priv-app
+else
+    ifeq ($(TMO_TREBUCHET),true)
+        LOCAL_MODULE_PATH := $(TARGET_OUT)/vendor/TMO/system/priv-app
+    endif
+endif
 
 LOCAL_PROGUARD_FLAG_FILES := proguard.flags
 LOCAL_PROGUARD_ENABLED := disabled
