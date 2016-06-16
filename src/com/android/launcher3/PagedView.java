@@ -271,6 +271,7 @@ public abstract class PagedView extends ViewGroup implements ViewGroup.OnHierarc
 
     // Relating to the scroll and overscroll effects
     protected static float CAMERA_DISTANCE = 6500;
+    protected static float CAMERA_DISTANCE_CYLINDER = 1650;
     protected static final float TRANSITION_SCALE_FACTOR = 0.74f;
     protected static final float TRANSITION_SCREEN_ROTATION = 12.5f;
     protected int mCameraDistance;
@@ -3233,7 +3234,7 @@ public abstract class PagedView extends ViewGroup implements ViewGroup.OnHierarc
             @Override
             public void screenScrolled(View v, int i, float scrollProgress) {
                 float rotation = (mIn ? TRANSITION_SCREEN_ROTATION : -TRANSITION_SCREEN_ROTATION) * scrollProgress;
-
+                v.setCameraDistance(mPagedView.mDensity * CAMERA_DISTANCE_CYLINDER);
                 v.setPivotX((scrollProgress + 1) * v.getMeasuredWidth() * 0.5f);
                 v.setPivotY(v.getMeasuredHeight() * 0.5f);
                 v.setRotationY(rotation);
