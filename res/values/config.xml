@@ -148,4 +148,5 @@
     <bool name="config_launcher_disable_wallpaper_scaling">false</bool>
 
     <bool name="config_regional_customize_default_browser_icon">false</bool>
+    <bool name="config_tether_hotspot_shortcut">false</bool>
 </resources>
