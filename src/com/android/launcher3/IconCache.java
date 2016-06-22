@@ -61,9 +61,12 @@ public class IconCache {
     private static final String RESOURCE_FILE_PREFIX = "icon_";
     private final String STK_PACKAGE_NAME = "com.android.stk";
     private final String CHROME_PACKAGE_NAME = "com.android.chrome";
+    private final String TETHER_SETTINGS_CLASS_NAME =
+            "com.android.settings.Settings$TetherSettingsActivity";
 
     // Empty class name is used for storing package default entry.
     private static final String EMPTY_CLASS_NAME = ".";
+    private boolean mConfigTetherHotspotShortcut;
 
     private static final boolean DEBUG = false;
 
@@ -113,6 +116,8 @@ public class IconCache {
         mUserManager = UserManagerCompat.getInstance(mContext);
         mLauncherApps = LauncherAppsCompat.getInstance(mContext);
         mIconDpi = activityManager.getLauncherLargeIconDensity();
+        mConfigTetherHotspotShortcut =
+                mContext.getResources().getBoolean(R.bool.config_tether_hotspot_shortcut);
 
         // need to set mIconDpi before getting default icon
         UserHandleCompat myUser = UserHandleCompat.myUserHandle();
@@ -460,6 +465,12 @@ public class IconCache {
                         entry.icon = getDefaultIcon(user, mContext, newDownload);
                     }
                 }
+            }
+        }
+        if(mConfigTetherHotspotShortcut){
+            if(TETHER_SETTINGS_CLASS_NAME.equals(componentName.getClassName())){
+               entry.icon = Utilities.createIconBitmap(mContext.getResources().getDrawable(
+                       R.drawable.ic_launcher_hotspot),mContext);
             }
         }
         return entry;
