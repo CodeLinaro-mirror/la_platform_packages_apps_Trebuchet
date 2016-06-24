@@ -79,6 +79,9 @@ public class WallpaperCropActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (RequestPermissionsActivity.startPermissionActivity(this)) {
+            finish();
+        }
         super.onCreate(savedInstanceState);
         init();
         if (!enableRotation()) {
