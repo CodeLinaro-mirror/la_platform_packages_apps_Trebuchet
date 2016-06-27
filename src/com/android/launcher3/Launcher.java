@@ -16,6 +16,8 @@
 
 package com.android.launcher3;
 
+import android.*;
+import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -24,6 +26,8 @@ import android.animation.PropertyValuesHolder;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.annotation.TargetApi;
+import android.support.v4.app.ActivityCompat;
+import android.support.v4.content.ContextCompat;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -359,6 +363,17 @@ public class Launcher extends Activity
     private static HashMap<Long, FolderInfo> sFolders = new HashMap<Long, FolderInfo>();
 
     private View.OnTouchListener mHapticFeedbackTouchListener;
+
+    private View mPermissionView;
+    private Object mPermissionTag;
+    private Intent mPermissionIntent;
+    private static final String[] TRIGGER_INTENT = new String[] {
+            Intent.ACTION_CALL };
+    private static final String[] REQUIRED_PERMISSIONS = new String[] {
+            Manifest.permission.CALL_PHONE };
+    private static final int[] ACCESS_PERMISSION_HINT = new int[] {
+            R.string.permission_call_phone };
+    private static final int REQUEST_CODE_ASK_PERMISSIONS = 100;
 
     // Related to the auto-advancing of widgets
     private final int ADVANCE_MSG = 1;
@@ -3370,6 +3385,37 @@ public class Launcher extends Activity
             Toast.makeText(this, R.string.safemode_shortcut_error, Toast.LENGTH_SHORT).show();
             return false;
         }
+        for (int i = 0; i < TRIGGER_INTENT.length; i++) {
+            if (intent.getAction().equals(TRIGGER_INTENT[i])) {
+                final String requiredPermission = REQUIRED_PERMISSIONS[i];
+                int hasCallPhonePermission = ContextCompat.checkSelfPermission(Launcher.this,
+                        requiredPermission);
+                if (hasCallPhonePermission != PackageManager.PERMISSION_GRANTED) {
+                    mPermissionIntent = intent;
+                    mPermissionTag = tag;
+                    mPermissionView = v;
+                    if (!ActivityCompat.shouldShowRequestPermissionRationale(Launcher.this,
+                            requiredPermission)) {
+                        String message = getString(R.string.no_permission_hint) +
+                                getString(ACCESS_PERMISSION_HINT[i]);
+                        showMessageOKCancel(message,
+                                new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface dialog, int which) {
+                                        ActivityCompat.requestPermissions(Launcher.this,
+                                                new String[]{requiredPermission},
+                                                REQUEST_CODE_ASK_PERMISSIONS);
+                                    }
+                                });
+                        return false;
+                    }
+                    ActivityCompat.requestPermissions(Launcher.this,
+                            new String[]{requiredPermission},
+                            REQUEST_CODE_ASK_PERMISSIONS);
+                    return false;
+                }
+            }
+        }
         try {
             success = startActivity(v, intent, tag);
         } catch (ActivityNotFoundException e) {
@@ -3379,6 +3425,14 @@ public class Launcher extends Activity
         return success;
     }
 
+    private void showMessageOKCancel(String message, DialogInterface.OnClickListener okListener) {
+        new AlertDialog.Builder(Launcher.this)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, okListener)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create()
+                .show();
+    }
     /**
      * This method draws the FolderIcon to an ImageView and then adds and positions that ImageView
      * in the DragLayer in the exact absolute location of the original FolderIcon.
