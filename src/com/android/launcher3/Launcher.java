@@ -6049,7 +6049,7 @@ public class Launcher extends Activity
 
         // Synchronized reload
         mModel.resetLoadedState(true, true);
-        mModel.startLoader(false, page);
+        mModel.startLoader(true, page);
         mWorkspace.updateCustomContentVisibility();
 
         mAppDrawerAdapter.reset();

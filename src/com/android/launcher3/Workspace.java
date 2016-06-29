@@ -4189,10 +4189,6 @@ public class Workspace extends SmoothPagedView
         int visibility = layout.getVisibility();
         layout.setVisibility(VISIBLE);
 
-        if (unScaledSize[0] <= 0 || unScaledSize[1] <= 0) {
-            return null;
-        }
-
         int width = MeasureSpec.makeMeasureSpec(unScaledSize[0], MeasureSpec.EXACTLY);
         int height = MeasureSpec.makeMeasureSpec(unScaledSize[1], MeasureSpec.EXACTLY);
         Bitmap b = Bitmap.createBitmap(unScaledSize[0], unScaledSize[1],
