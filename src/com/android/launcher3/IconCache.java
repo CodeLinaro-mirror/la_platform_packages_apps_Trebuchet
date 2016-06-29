@@ -61,7 +61,7 @@ public class IconCache {
     private static final String RESOURCE_FILE_PREFIX = "icon_";
     private final String STK_PACKAGE_NAME = "com.android.stk";
     private final String CHROME_PACKAGE_NAME = "com.android.chrome";
-    private final String TETHER_SETTINGS_CLASS_NAME =
+    public static final String TETHER_SETTINGS_CLASS_NAME =
             "com.android.settings.Settings$TetherSettingsActivity";
 
     // Empty class name is used for storing package default entry.
@@ -471,6 +471,8 @@ public class IconCache {
             if(TETHER_SETTINGS_CLASS_NAME.equals(componentName.getClassName())){
                entry.icon = Utilities.createIconBitmap(mContext.getResources().getDrawable(
                        R.drawable.ic_launcher_hotspot),mContext);
+               entry.title = mContext.getResources().getString(
+                       R.string.hotspot_app_name);
             }
         }
         return entry;
