@@ -637,6 +637,10 @@ public class Launcher extends Activity
         }
     }
 
+    public LauncherAppWidgetHost getLauncherAppWidgetHost() {
+        return mAppWidgetHost;
+    }
+
     public void updateScrubber() {
         mScrubber.updateSections();
     }

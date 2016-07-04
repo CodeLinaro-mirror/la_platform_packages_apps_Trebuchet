@@ -17,6 +17,7 @@
 package com.android.launcher3;
 
 import android.app.SearchManager;
+import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.BroadcastReceiver;
@@ -40,6 +41,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -802,6 +804,33 @@ public class LauncherModel extends BroadcastReceiver
         for (ItemInfo item: sBgItemsIdMap.values()) {
             if (null != item &&
                 item.container == LauncherSettings.Favorites.CONTAINER_DESKTOP) {
+                if (item.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET) {
+                    if (item instanceof LauncherAppWidgetInfo) {
+                        LauncherAppWidgetInfo info = (LauncherAppWidgetInfo) item;
+                        AppWidgetManagerCompat appWidgetManager = AppWidgetManagerCompat
+                                .getInstance(context);
+                        LauncherAppWidgetHost appWidgetHost = ((Launcher) context)
+                                .getAppWidgetHost();
+                        final int newWidgetId = appWidgetHost.allocateAppWidgetId();
+                        AppWidgetProviderInfo appWidgetInfo = appWidgetManager
+                                .getAppWidgetInfo(info.appWidgetId);
+                        Bundle opts = new Bundle();
+                        opts.putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY,
+                                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+                        boolean success = appWidgetManager.bindAppWidgetIdIfAllowed(
+                                newWidgetId, appWidgetInfo, opts);
+                        if (success) {
+                            if (appWidgetInfo.configure != null) {
+                                appWidgetManager.startConfigActivity(appWidgetInfo, newWidgetId,
+                                        (Launcher) context,
+                                        appWidgetHost, -1);
+                            }
+                        }
+                        info.appWidgetId = newWidgetId;
+                        addScreenIdToDatabase(context, info, screenId);
+                        return true;
+                    }
+                }
                 addScreenIdToDatabase(context, item, screenId);
                 return true;
             }
