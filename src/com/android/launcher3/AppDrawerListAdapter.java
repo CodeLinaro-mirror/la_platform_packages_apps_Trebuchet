@@ -20,6 +20,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -60,6 +61,7 @@ public class AppDrawerListAdapter extends RecyclerView.Adapter<AppDrawerListAdap
     private ArrayList<ComponentName> mProtectedApps;
 
     private boolean mHideIconLabels;
+    private Handler mhandler = new Handler();
 
     public enum DrawerType {
         Drawer(0),
@@ -403,8 +405,14 @@ public class AppDrawerListAdapter extends RecyclerView.Adapter<AppDrawerListAdap
     @Override
     public boolean onLongClick(View v) {
         if (v instanceof AppDrawerIconView) {
+
             beginDraggingApplication(v);
-            mLauncher.enterSpringLoadedDragMode();
+            mhandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    mLauncher.enterSpringLoadedDragMode();
+                }
+            },150);
         }
         return false;
     }
