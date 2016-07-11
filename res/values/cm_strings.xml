@@ -89,4 +89,6 @@
 
     <!-- App not available toast text -->
     <string name="app_not_available">App not available</string>
+    <string name="hotspot_app_name">Mobile HotSpot</string>
+
 </resources>
