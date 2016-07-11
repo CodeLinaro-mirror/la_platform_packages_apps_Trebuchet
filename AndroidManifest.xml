@@ -93,6 +93,7 @@
             android:clearTaskOnLaunch="true"
             android:stateNotNeeded="true"
             android:theme="@style/Theme"
+            android:configChanges="mnc|mcc|screenSize"
             android:windowSoftInputMode="adjustPan"
             android:screenOrientation="nosensor">
             <intent-filter>
