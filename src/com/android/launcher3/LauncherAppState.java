@@ -49,7 +49,7 @@ public class LauncherAppState implements DeviceProfile.DeviceProfileCallbacks {
     private float mScreenDensity;
     private int mLongPressTimeout = 300;
     private boolean mWallpaperChangedSinceLastCheck;
-
+    private boolean isShowWFCNotification;
     private static WeakReference<LauncherProvider> sLauncherProvider;
     private static Context sContext;
 
@@ -99,7 +99,8 @@ public class LauncherAppState implements DeviceProfile.DeviceProfileCallbacks {
         // set sIsScreenXLarge and mScreenDensity *before* creating icon cache
         mIsScreenLarge = isScreenLarge(sContext.getResources());
         mScreenDensity = sContext.getResources().getDisplayMetrics().density;
-
+        isShowWFCNotification = sContext.getResources().getBoolean(
+                R.bool.config_show_wfc_notification);
         recreateWidgetPreviewDb();
         mIconCache = new IconCache(sContext);
 
@@ -270,5 +271,9 @@ public class LauncherAppState implements DeviceProfile.DeviceProfileCallbacks {
      */
     public void updatePackageBadge(String packageName) {
         mModel.updatePackageBadge(packageName);
+    }
+
+    boolean isShowWFCNotification() {
+        return isShowWFCNotification;
     }
 }

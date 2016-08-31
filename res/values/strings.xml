@@ -319,4 +319,5 @@ s -->
     </string>
     <string name="config_regional_customize_default_browser_title"></string>
     <string name="can_not_input_rename">Please do not input invalid name</string>
+    <string name="alert_user_connect_to_wifi_for_call">Connect to Wi-Fi to make calls.</string>
 </resources>
