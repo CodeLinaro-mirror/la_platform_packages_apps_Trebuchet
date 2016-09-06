@@ -492,8 +492,12 @@ public class FocusHelper {
                     if (workspace != null) {
                         int pageIndex = workspace.getCurrentPage();
                         CellLayout topLayout = (CellLayout) workspace.getChildAt(pageIndex);
-                        ShortcutAndWidgetContainer children = topLayout.getShortcutsAndWidgets();
-                        final View newIcon = getIconInDirection(layout, children, -1, 1);
+                        ShortcutAndWidgetContainer children;
+                        View newIcon = null;
+                        if (topLayout != null) {
+                            children = topLayout.getShortcutsAndWidgets();
+                            newIcon = getIconInDirection(layout, children, -1, 1);
+                        }
                         // Select the first bubble text view in the current page of the workspace
                         if (newIcon != null) {
                             newIcon.requestFocus();
