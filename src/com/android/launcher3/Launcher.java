@@ -4062,12 +4062,35 @@ public class Launcher extends Activity
                     mSearchDropTargetBar.hideSearchBar(false);
                 }
             }
+            if (drawer && contentType == AppsCustomizePagedView.ContentType.Applications) {
+                setVisibilityOfSiblings(toView, View.INVISIBLE);
+            }
             dispatchOnLauncherTransitionPrepare(fromView, animated, false);
             dispatchOnLauncherTransitionStart(fromView, animated, false);
             dispatchOnLauncherTransitionEnd(fromView, animated, false);
             dispatchOnLauncherTransitionPrepare(toView, animated, false);
             dispatchOnLauncherTransitionStart(toView, animated, false);
             dispatchOnLauncherTransitionEnd(toView, animated, false);
+        }
+    }
+
+    private void setVisibilityOfSiblings(View view, int visibility) {
+        ViewGroup parent = (ViewGroup) view.getParent();
+        if (parent == null) return;
+
+        View overviewPanel = getOverviewPanel();
+        final int count = parent.getChildCount();
+
+        for (int i = 0; i < count; i++) {
+            final View child = parent.getChildAt(i);
+            if (child == view) {
+                break;
+            } else {
+                if (child.getVisibility() == View.GONE || child == overviewPanel) {
+                    continue;
+                }
+                child.setVisibility(visibility);
+            }
         }
     }
 
