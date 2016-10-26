@@ -308,6 +308,13 @@ public class DeviceProfile {
             points.add(new DeviceProfileQuery(p, p.iconTextSize));
         }
         iconTextSize = invDistWeightedInterpolate(minWidth, minHeight, points);
+
+        if (res.getBoolean(R.bool.config_jio_new_feature_enabled)) {
+            allAppsIconSizePx = DynamicGrid.pxFromDp(res.
+                    getInteger(R.integer.config_jio_allapp_icon_size), dm);
+            iconTextSize = res.getInteger(R.integer.config_jio_icon_text_size);
+        }
+
         iconDrawablePaddingOriginalPx =
                 res.getDimensionPixelSize(R.dimen.dynamic_grid_icon_drawable_padding);
         // AllApps uses the original non-scaled icon text size
@@ -318,8 +325,14 @@ public class DeviceProfile {
         for (DeviceProfile p : profiles) {
             points.add(new DeviceProfileQuery(p, p.hotseatIconSize));
         }
-        // Hotseat
-        hotseatIconSize = invDistWeightedInterpolate(minWidth, minHeight, points);
+
+        if (res.getBoolean(R.bool.config_jio_new_feature_enabled)) {
+            hotseatIconSize = context.getResources().
+                    getInteger(R.integer.config_jio_hotseat_icon_size);
+        } else {
+            // Hotseat
+            hotseatIconSize = invDistWeightedInterpolate(minWidth, minHeight, points);
+        }
 
         // If the partner customization apk contains any grid overrides, apply them
         applyPartnerDeviceProfileOverrides(context, dm);

@@ -28,6 +28,7 @@ import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -1085,7 +1086,11 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
             Drawable bg = getContext().getResources().getDrawable(R.drawable.quantum_panel);
             if (bg != null) {
                 bg.setAlpha(mPageBackgroundsVisible ? 255: 0);
-                layout.setBackground(bg);
+                if (getResources().getBoolean(R.bool.config_jio_new_feature_enabled)) {
+                    layout.setBackgroundColor(Color.WHITE);
+                } else {
+                    layout.setBackground(bg);
+                }
             }
         }
 
