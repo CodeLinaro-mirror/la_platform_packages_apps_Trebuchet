@@ -1083,9 +1083,17 @@ public class AppsCustomizePagedView extends PagedViewWithDraggableItems implemen
 
         if (!LauncherApplication.sConfigLauncherAllAppsBgTransparency) {
             Drawable bg = getContext().getResources().getDrawable(R.drawable.quantum_panel);
-            if (bg != null) {
-                bg.setAlpha(mPageBackgroundsVisible ? 255: 0);
-                layout.setBackground(bg);
+            Drawable jio_bg = getContext().getResources().getDrawable(R.drawable.jio_quantum_panel);
+            if (getResources().getBoolean(R.bool.config_jio_new_feature_enabled)) {
+                if (jio_bg != null) {
+                    jio_bg.setAlpha(mPageBackgroundsVisible ? 255 : 0);
+                    layout.setBackground(jio_bg);
+                }
+            } else {
+                if (bg != null) {
+                    bg.setAlpha(mPageBackgroundsVisible ? 255: 0);
+                    layout.setBackground(bg);
+                }
             }
         }
 

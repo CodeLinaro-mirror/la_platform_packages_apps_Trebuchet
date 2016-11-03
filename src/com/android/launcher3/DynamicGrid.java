@@ -81,8 +81,12 @@ public class DynamicGrid {
                 SettingsProvider.SETTINGS_UI_GENERAL_TEXT_SMALL,
                 R.bool.preferences_interface_general_text_small_default);
         boolean launcherShortcutEnabled = LauncherApplication.LAUNCHER_SHORTCUT_ENABLED;
-        fourByFourDefaultLayout = launcherShortcutEnabled ? R.xml.ct_default_workspace_4x4
-                                : R.xml.default_workspace_4x4;
+        if (context.getResources().getBoolean(R.bool.config_jio_new_feature_enabled)) {
+            fourByFourDefaultLayout = R.xml.jio_default_workspace_4x4;
+        } else {
+            fourByFourDefaultLayout = launcherShortcutEnabled ? R.xml.ct_default_workspace_4x4
+                    : R.xml.default_workspace_4x4;
+        }
         if (LauncherApplication.LAUNCHER_SHORTCUT_ENABLED) {
             fourByFourDefaultLayout = R.xml.ct_default_workspace_4x4;
         } else if (LauncherApplication.LAUNCHER_BACKUP_SHORTCUT_ENABLED) {
