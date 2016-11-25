@@ -32,6 +32,9 @@ import android.app.Fragment;
 import android.app.FragmentManager;
 import android.app.FragmentTransaction;
 import android.app.Dialog;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.appwidget.AppWidgetHost;
 import android.appwidget.AppWidgetHostView;
@@ -62,6 +65,9 @@ import android.graphics.Point;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.Manifest;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Build;
@@ -71,14 +77,20 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.StrictMode;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.speech.RecognizerIntent;
+import android.support.v4.app.ActivityCompat;
 import android.support.v7.widget.LinearLayoutManager;
 import android.support.v7.widget.RecyclerView;
 import android.text.Selection;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.text.method.TextKeyListener;
+import android.telephony.CellInfo;
+import android.telephony.PhoneStateListener;
+import android.telephony.SignalStrength;
+import android.telephony.TelephonyManager;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.Pair;
@@ -125,6 +137,7 @@ import com.android.launcher3.compat.UserHandleCompat;
 import com.android.launcher3.compat.UserManagerCompat;
 import com.android.launcher3.PagedView.TransitionEffect;
 import com.android.launcher3.settings.SettingsProvider;
+import com.android.launcher3.util.PackageManagerHelper;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -180,6 +193,9 @@ public class Launcher extends Activity
 
     private static final int REQUEST_LOCK_PATTERN = 14;
 
+    private static final int NOTIFICATION_WIFI_CALL_ID = 1;
+    private static final int PERMISSION_REQUEST_CODE_LOCATION = 2;
+    private static final String SYSTEM_PROPERTY_WIFI_CALL_TURNON = "persist.sys.wificall.turnon";
     /**
      * IntentStarter uses request codes starting with this. This must be greater than all activity
      * request codes used internally.
@@ -224,6 +240,10 @@ public class Launcher extends Activity
     private static final String RUNTIME_STATE_PENDING_ADD_SPAN_X = "launcher.add_span_x";
     // Type: int
     private static final String RUNTIME_STATE_PENDING_ADD_SPAN_Y = "launcher.add_span_y";
+
+    // Type: int
+    private static final String RUNTIME_STATE_PENDING_ADD_COMPONENT = "launcher.add_component";
+
     // Type: parcelable
     private static final String RUNTIME_STATE_PENDING_ADD_WIDGET_INFO = "launcher.add_widget_info";
     // Type: parcelable
@@ -294,7 +314,7 @@ public class Launcher extends Activity
     private AppWidgetManagerCompat mAppWidgetManager;
     private LauncherAppWidgetHost mAppWidgetHost;
 
-    private ItemInfo mPendingAddInfo = new ItemInfo();
+    private PendingAddItemInfo mPendingAddInfo = new PendingAddItemInfo();
     private AppWidgetProviderInfo mPendingAddWidgetInfo;
     private int mPendingAddWidgetId = -1;
 
@@ -412,6 +432,10 @@ public class Launcher extends Activity
     // Preferences
     private boolean mHideIconLabels;
     private AppDrawerListAdapter.DrawerType mDrawerType;
+
+    private TelephonyManager mTelephonyManager;
+    private SignalStrengthListener mSignalStrengthListener;
+    private boolean isNotifiedFromListener;
 
     private Runnable mBuildLayersRunnable = new Runnable() {
         public void run() {
@@ -575,6 +599,11 @@ public class Launcher extends Activity
                 "cyanogenmod.intent.action.PROTECTED_COMPONENT_UPDATE");
         registerReceiver(protectedAppsChangedReceiver, protectedAppsFilter,
                 "cyanogenmod.permission.PROTECTED_APP", null);
+
+        if (LauncherAppState.getInstance().isShowWFCNotification()) {
+            mTelephonyManager = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            mSignalStrengthListener = new SignalStrengthListener();
+        }
     }
 
     @Override
@@ -1238,6 +1267,13 @@ public class Launcher extends Activity
         idleScreenIntent.putExtra("SCREEN_IDLE", true);
         Log.d(TAG,"Broadcasting Home Idle Screen Intent ...");
         sendBroadcast(idleScreenIntent);
+
+        if (LauncherAppState.getInstance().isShowWFCNotification()) {
+            isNotifiedFromListener = false;
+            mTelephonyManager.listen(mSignalStrengthListener,
+                    PhoneStateListener.LISTEN_SIGNAL_STRENGTHS);
+            notifyWFCOnlyIfPermissionGranted();
+        }
     }
 
     @Override
@@ -1255,6 +1291,10 @@ public class Launcher extends Activity
         // debounce excess onHide calls.
         if (mWorkspace.getCustomContentCallbacks() != null) {
             mWorkspace.getCustomContentCallbacks().onHide();
+        }
+
+        if (LauncherAppState.getInstance().isShowWFCNotification()) {
+            mTelephonyManager.listen(mSignalStrengthListener, PhoneStateListener.LISTEN_NONE);
         }
     }
 
@@ -1656,6 +1696,8 @@ public class Launcher extends Activity
             mPendingAddInfo.cellY = savedState.getInt(RUNTIME_STATE_PENDING_ADD_CELL_Y);
             mPendingAddInfo.spanX = savedState.getInt(RUNTIME_STATE_PENDING_ADD_SPAN_X);
             mPendingAddInfo.spanY = savedState.getInt(RUNTIME_STATE_PENDING_ADD_SPAN_Y);
+            mPendingAddInfo.componentName =
+                    savedState.getParcelable(RUNTIME_STATE_PENDING_ADD_COMPONENT);
             mPendingAddWidgetInfo = savedState.getParcelable(RUNTIME_STATE_PENDING_ADD_WIDGET_INFO);
             mPendingAddWidgetId = savedState.getInt(RUNTIME_STATE_PENDING_ADD_WIDGET_ID);
             setWaitingForResult(true);
@@ -1834,7 +1876,13 @@ public class Launcher extends Activity
         boolean foundCellSpan = false;
 
         ShortcutInfo info = mModel.infoFromShortcutIntent(this, data, null);
-        if (info == null) {
+        if (info == null || mPendingAddInfo.componentName == null) {
+            return;
+        }
+        if (!PackageManagerHelper.hasPermissionForActivity(
+                this, info.intent, mPendingAddInfo.componentName.getPackageName())) {
+            // The app is trying to add a shortcut without sufficient permissions
+            Log.e(TAG, "Ignoring malicious intent " + info.intent.toUri(0));
             return;
         }
         final View view = createShortcut(info);
@@ -2364,6 +2412,8 @@ public class Launcher extends Activity
             outState.putInt(RUNTIME_STATE_PENDING_ADD_CELL_Y, mPendingAddInfo.cellY);
             outState.putInt(RUNTIME_STATE_PENDING_ADD_SPAN_X, mPendingAddInfo.spanX);
             outState.putInt(RUNTIME_STATE_PENDING_ADD_SPAN_Y, mPendingAddInfo.spanY);
+            outState.putParcelable(RUNTIME_STATE_PENDING_ADD_COMPONENT,
+                    mPendingAddInfo.componentName);
             outState.putParcelable(RUNTIME_STATE_PENDING_ADD_WIDGET_INFO, mPendingAddWidgetInfo);
             outState.putInt(RUNTIME_STATE_PENDING_ADD_WIDGET_ID, mPendingAddWidgetId);
         }
@@ -2609,6 +2659,7 @@ public class Launcher extends Activity
         mPendingAddInfo.spanX = mPendingAddInfo.spanY = -1;
         mPendingAddInfo.minSpanX = mPendingAddInfo.minSpanY = -1;
         mPendingAddInfo.dropPos = null;
+        mPendingAddInfo.componentName = null;
     }
 
     void addAppWidgetImpl(final int appWidgetId, final ItemInfo info,
@@ -2686,6 +2737,7 @@ public class Launcher extends Activity
         mPendingAddInfo.container = container;
         mPendingAddInfo.screenId = screenId;
         mPendingAddInfo.dropPos = loc;
+        mPendingAddInfo.componentName = componentName;
 
         if (cell != null) {
             mPendingAddInfo.cellX = cell[0];
@@ -6074,6 +6126,121 @@ public class Launcher extends Activity
                 SettingsProvider.SETTINGS_UI_HOMESCREEN_SEARCH,
                 R.bool.preferences_interface_homescreen_search_default);
     }
+
+    private boolean isShowWifiCallNotification() {
+        boolean wifiAvailableNotConnected = false;
+        boolean wifiCallTurnOn = SystemProperties.getBoolean(
+                SYSTEM_PROPERTY_WIFI_CALL_TURNON, false);
+
+        ConnectivityManager conManager = (ConnectivityManager)
+                getSystemService(Context.CONNECTIVITY_SERVICE);
+        NetworkInfo wifiNetworkInfo = conManager.getNetworkInfo(ConnectivityManager.TYPE_WIFI);
+        if (wifiNetworkInfo.isAvailable() && !wifiNetworkInfo.isConnected()) {
+            wifiAvailableNotConnected = true;
+        }
+
+        return wifiCallTurnOn && wifiAvailableNotConnected && !isCellularNetworkAvailable();
+    }
+
+    private boolean isCellularNetworkAvailable() {
+        TelephonyManager tm = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+        List<CellInfo> cellInfoList = tm.getAllCellInfo();
+
+        if (cellInfoList != null) {
+            for (CellInfo cellinfo : cellInfoList) {
+                if (cellinfo.isRegistered()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void pupConnectWifiCallNotification() {
+        if (isShowWifiCallNotification()) {
+            if (LOGD) {
+                Log.d(TAG, "pupConnectWifiCallNotification:" + "send wfc notification");
+            }
+            final NotificationManager notiManager =
+                    (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+
+            Intent intent = new Intent();
+            intent.setAction(android.provider.Settings.ACTION_WIFI_SETTINGS);
+            PendingIntent pendingIntent =
+                    PendingIntent.getActivity(
+                            this, NOTIFICATION_WIFI_CALL_ID,
+                            intent, PendingIntent.FLAG_UPDATE_CURRENT);
+
+            Notification.Builder builder = new Notification.Builder(this);
+            builder.setOngoing(false);
+            builder.setWhen(0);
+            builder.setContentIntent(pendingIntent);
+            builder.setAutoCancel(true);
+            builder.setSmallIcon(R.drawable.wifi_calling_on_notification);
+            builder.setContentTitle(
+                    getResources().getString(R.string.alert_user_connect_to_wifi_for_call));
+            builder.setContentText(
+                    getResources().getString(R.string.alert_user_connect_to_wifi_for_call));
+            notiManager.notify(NOTIFICATION_WIFI_CALL_ID, builder.build());
+
+            mHandler.postDelayed(new Thread() {
+                @Override
+                public void run() {
+                    notiManager.cancel(NOTIFICATION_WIFI_CALL_ID);
+                }
+            }, 5000);
+        }
+    }
+
+    private void notifyWFCOnlyIfPermissionGranted() {
+        if (ActivityCompat.checkSelfPermission(this,
+                Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},
+                    PERMISSION_REQUEST_CODE_LOCATION);
+        } else {
+            pupConnectWifiCallNotification();
+        }
+    }
+
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (null == grantResults) {
+            return;
+        }
+
+        switch (requestCode) {
+            case PERMISSION_REQUEST_CODE_LOCATION:
+                if (grantResults.length > 0
+                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    notifyWFCOnlyIfPermissionGranted();
+                }
+                break;
+        }
+    }
+
+    private class SignalStrengthListener extends PhoneStateListener {
+
+        @Override
+        public void onSignalStrengthsChanged(SignalStrength signalStrength) {
+            super.onSignalStrengthsChanged(signalStrength);
+
+            int level = signalStrength.getLevel();
+            if (LOGD) {
+                Log.d(TAG, "onSignalStrengthsChanged: level=" + level);
+            }
+            if (!isNotifiedFromListener
+                    && (level <= SignalStrength.SIGNAL_STRENGTH_NONE_OR_UNKNOWN)) {
+                notifyWFCOnlyIfPermissionGranted();
+                isNotifiedFromListener = true;
+            }
+        }
+    };
 }
 
 interface LauncherTransitionable {
