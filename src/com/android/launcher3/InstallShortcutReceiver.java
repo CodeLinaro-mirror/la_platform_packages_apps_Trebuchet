@@ -22,15 +22,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ResolveInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.util.Log;
 import android.widget.Toast;
 
 import com.android.launcher3.compat.UserHandleCompat;
+import com.android.launcher3.util.PackageManagerHelper;
 
 import org.json.JSONObject;
 import org.json.JSONStringer;
@@ -207,6 +210,7 @@ public class InstallShortcutReceiver extends BroadcastReceiver {
         String name;
         Bitmap icon;
         Intent.ShortcutIconResource iconResource;
+        Context mContext;
 
         public PendingInstallShortcutInfo(Intent rawData, String shortcutName,
                 Intent shortcutIntent) {
@@ -242,6 +246,16 @@ public class InstallShortcutReceiver extends BroadcastReceiver {
         boolean launcherNotLoaded = (app.getDynamicGrid() == null);
 
         PendingInstallShortcutInfo info = new PendingInstallShortcutInfo(data, name, intent);
+        // Since its a custom shortcut, verify that it is safe to launch.
+        info.mContext = context;
+        if(needTargetPermissionCheck(info)){
+            if (!PackageManagerHelper.hasPermissionForActivity(
+                    context, info.launchIntent, null)) {
+                // Target cannot be launched, or requires some special permission to launch
+                Log.e(TAG, "Ignoring malicious intent " + info.launchIntent.toUri(0));
+                return;
+            }
+        }
         info.icon = icon;
         info.iconResource = iconResource;
 
@@ -375,5 +389,33 @@ public class InstallShortcutReceiver extends BroadcastReceiver {
             }
         }
         return name;
+    }
+
+    private static boolean needTargetPermissionCheck(PendingInstallShortcutInfo info){
+        boolean needCheck = true;
+        Intent launchIntent = info.launchIntent;
+        if (launchIntent != null
+                && Intent.ACTION_MAIN.equals(launchIntent.getAction())
+                && launchIntent.getComponent() != null
+                && launchIntent.getCategories() != null
+                && launchIntent.getCategories().size() == 1
+                && launchIntent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                && TextUtils.isEmpty(launchIntent.getDataString())) {
+            // An app target can either have no extra or have ItemInfo.EXTRA_PROFILE.
+            Bundle extras = launchIntent.getExtras();
+            if (extras == null) {
+                needCheck = false;
+            } else {
+                Set<String> keys = extras.keySet();
+                needCheck = !(keys.size() == 1 && keys.contains(ItemInfo.EXTRA_PROFILE));
+            }
+        };
+        if(needCheck)
+            return true;
+        PackageManager pm = info.mContext.getPackageManager();
+        ResolveInfo resolveInfo = pm.resolveActivity(info.launchIntent, 0);
+        if(resolveInfo == null)
+            return true;
+        return false;
     }
 }
