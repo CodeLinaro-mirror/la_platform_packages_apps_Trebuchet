@@ -733,6 +733,9 @@ public class LauncherModel extends BroadcastReceiver
     static void checkItemInfoLocked(
             final long itemId, final ItemInfo item, StackTraceElement[] stackTrace) {
         ItemInfo modelItem = sBgItemsIdMap.get(itemId);
+        if(modelItem instanceof FolderInfo || item instanceof FolderInfo){
+            return;
+        }
         if (modelItem != null && item != modelItem) {
             // check all the data is consistent
             if (modelItem instanceof ShortcutInfo && item instanceof ShortcutInfo) {
